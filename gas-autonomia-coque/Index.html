@@ -108,7 +108,8 @@ input.nm{text-align:left;font-weight:600;min-width:15em}
 
 <section class="band" id="card-diretoria" style="padding-top:8px"><div class="wrap">
   <h2>Card para a Diretoria</h2>
-  <p class="note" style="margin-top:-6px">Atualiza junto com as premissas. Para enviar, tire um print do card.</p>
+  <p class="note" style="margin-top:-6px">Atualiza junto com as premissas. Use o botão para salvar o card em PDF.</p>
+  <div class="actions" style="justify-content:center;margin:0 0 16px"><button class="btn pri" id="bPdf" type="button">Exportar card em PDF</button></div>
   <div class="cardwrap"><article class="dc" id="dc"></article></div>
 </div></section>
 
@@ -167,6 +168,8 @@ input.nm{text-align:left;font-weight:600;min-width:15em}
   </details>
 </div></section>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
 const KEY='autCVP4';
@@ -322,6 +325,22 @@ $('bReset').addEventListener('click',()=>{
  S=clone(D);buildTables();syncTop();render()});
 /* No Apps Script a página roda dentro de um iframe: âncoras "#id" não funcionam, então rola via JS. */
 $('bCard').addEventListener('click',()=>$('card-diretoria').scrollIntoView({behavior:'smooth',block:'start'}));
+
+/* Exporta o card da Diretoria para PDF (A4 retrato), gerado no próprio navegador. */
+$('bPdf').addEventListener('click',async()=>{
+ const btn=$('bPdf'),old=btn.textContent;btn.disabled=true;btn.textContent='Gerando PDF…';
+ try{
+  if(!window.html2canvas||!window.jspdf)throw new Error('as bibliotecas de PDF não carregaram (verifique a conexão com a internet)');
+  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  const cv=await html2canvas($('dc'),{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
+  const pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=210,H=297,mg=12;let w=W-2*mg,h=cv.height*w/cv.width;if(h>H-2*mg){h=H-2*mg;w=cv.width*h/cv.height}
+  pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',(W-w)/2,mg,w,h);
+  pdf.setProperties({title:'Autonomia dos Fornos - Estoque de CVP'});
+  pdf.save('Autonomia_CVP_'+(S.dt||today()).split('-').reverse().join('-')+'.pdf');
+ }catch(e){alert('Não foi possível gerar o PDF: '+(e&&e.message||e))}
+ finally{btn.disabled=false;btn.textContent=old}
+});
 
 buildTables();syncTop();render();load();
 }
