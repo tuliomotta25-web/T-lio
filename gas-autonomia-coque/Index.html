@@ -62,6 +62,7 @@ td input{min-width:5.5em}
 .sub{display:block;font-size:13px;color:var(--mut);margin:4px 0 2px}.rd label{display:flex;gap:8px;align-items:center;min-height:36px;font-size:14px}.rd input{width:18px!important;height:18px;min-height:0;flex:none;margin:0;padding:0}.rd label{white-space:nowrap}
 .chk{width:22px;height:22px;min-height:0}
 #tFuel td:first-child,.tot td:first-child{min-width:12em}
+input.nm{text-align:left;font-weight:600;min-width:15em}
 .tot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:none;background:var(--pan)}.calc{background:light-dark(#fff8d6,#2e2a17)}
 @media(max-width:600px){table{font-size:13px}}
 
@@ -137,7 +138,7 @@ td input{min-width:5.5em}
       <h3>Participação do CVP na mistura</h3>
       <div class="f"><label>CVP em massa seca</label><div class="out" id="oFs">—</div></div>
       <div class="f"><label>CVP em massa úmida</label><div class="out" id="oFu">—</div></div>
-      <p class="note" style="margin:6px 0 0">Calculado pelo nº de conchas × peso da concha (tabela 3). Voláteis, cinzas, SO₃, umidade e PCI da mistura são médias ponderadas pela massa seca. O estoque é tratado em base úmida; o consumo seco de CVP é convertido pela umidade do CVP.</p>
+      <p class="note" style="margin:6px 0 0">Os nomes dos combustíveis também são editáveis; a 1ª linha é sempre o CVP. Calculado pelo nº de conchas × peso da concha (tabela 3). Voláteis, cinzas, SO₃, umidade e PCI da mistura são médias ponderadas pela massa seca. O estoque é tratado em base úmida; o consumo seco de CVP é convertido pela umidade do CVP.</p>
     </div>
   </div>
 
@@ -171,13 +172,10 @@ td input{min-width:5.5em}
 const KEY='autCVP4';
 const D={dt:'',sIn:3400,sOut:9800,sRes:0,met:'p',base:'u',pciMode:'c',pciMan:6184,
  fuels:[
-  {n:'Coque Verde de Petróleo',pci:8327,v:13.78,cz:1.82,so3:14.66,u:7.77,c:2500,k:22},
-  {n:'Pó de Carbono',pci:5771,v:16.49,cz:25,so3:3.67,u:20,c:2900,k:0},
-  {n:"Fino de Coque Albrás Bag's",pci:0,v:0,cz:0,so3:0,u:0,c:0,k:0},
-  {n:'Coque da Albrás Novo',pci:0,v:0,cz:0,so3:0,u:0,c:0,k:0},
-  {n:'Moinha de Carvão A',pci:4989,v:25.04,cz:23.65,so3:0.5,u:13.43,c:1800,k:10},
-  {n:'Calcário',pci:0,v:0,cz:0,so3:0,u:0,c:0,k:0},
-  {n:'Combustível alternativo',pci:0,v:0,cz:0,so3:0,u:0,c:0,k:0}],
+  {id:'cvp',n:'Coque Verde de Petróleo',pci:8327,v:13.78,cz:1.82,so3:14.66,u:7.77,c:2500,k:22},
+  {id:'moi',n:'Moinha de Carvão',pci:4989,v:25.04,cz:23.65,so3:0.5,u:13.43,c:1800,k:10},
+  {id:'alt',n:'Combustível Alternativo',pci:0,v:0,cz:0,so3:0,u:0,c:0,k:0},
+  {id:'cal',n:'Calcário',pci:0,v:0,cz:0,so3:0,u:0,c:0,k:0}],
  kilns:[{id:'F02',n:'Forno 02 (clínquer)',on:true,p:520,ce:1680,th:5.0,h:24},{id:'F03',n:'Forno 03 (clínquer)',on:true,p:620,ce:1520,th:5.5,h:24},{id:'F01',n:'Forno 01',on:true,mode:'c',pc:450,cec:350,thc:0.7,pp:450,cep:650,thp:1.5,h:24}]};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const hasGAS=typeof google!=='undefined'&&google.script&&google.script.run;
@@ -210,7 +208,10 @@ function applyLoaded(json){
  let v=null;try{v=json?JSON.parse(json):null}catch(e){}
  if(v&&v.fuels&&v.kilns){
   // Migra dados salvos na versão anterior (3 combustíveis, sem voláteis/cinzas/SO3)
-  v.fuels=D.fuels.map(d=>{const o=v.fuels.find(f=>f.n===d.n);return o?Object.assign(clone(d),o):clone(d)});
+  // Migra versões anteriores: identifica cada combustível pelo id (ou pelo nome antigo)
+  const OLD={'Coque Verde de Petróleo':'cvp','Moinha de Carvão A':'moi','Combustível alternativo':'alt','Calcário':'cal'};
+  v.fuels=D.fuels.map(d=>{const o=v.fuels.find(f=>(f.id||OLD[f.n])===d.id);if(!o)return clone(d);
+   const r=Object.assign(clone(d),o);if(!o.id){r.id=d.id;r.n=d.n}return r});
   S=v;}
  loaded=true;buildTables();syncTop();render();
  setSt(v?'Dados salvos carregados':'Usando valores iniciais');
@@ -224,10 +225,11 @@ function load(){
  }else{let j=null;try{j=localStorage.getItem(KEY)}catch(e){}applyLoaded(j)}
 }
 
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const inp=(path,v,step)=>`<input type="number" step="${step}" data-p="${path}" value="${v}">`;
 
 function buildTables(){
- $('tFuel').innerHTML=S.fuels.map((f,i)=>`<tr><td>${f.n}</td><td>${inp(`fuels.${i}.pci`,f.pci,1)}</td><td>${inp(`fuels.${i}.v`,f.v,0.01)}</td><td>${inp(`fuels.${i}.cz`,f.cz,0.01)}</td><td>${inp(`fuels.${i}.so3`,f.so3,0.01)}</td><td>${inp(`fuels.${i}.u`,f.u,0.01)}</td><td>${inp(`fuels.${i}.c`,f.c,10)}</td><td class="num" id="fd${i}"></td><td>${inp(`fuels.${i}.k`,f.k,1)}</td><td class="num calc" id="fm${i}"></td></tr>`).join('');
+ $('tFuel').innerHTML=S.fuels.map((f,i)=>`<tr><td><input type="text" class="nm" data-t="fuels.${i}.n" value="${esc(f.n)}" aria-label="Nome do combustível ${i+1}"></td><td>${inp(`fuels.${i}.pci`,f.pci,1)}</td><td>${inp(`fuels.${i}.v`,f.v,0.01)}</td><td>${inp(`fuels.${i}.cz`,f.cz,0.01)}</td><td>${inp(`fuels.${i}.so3`,f.so3,0.01)}</td><td>${inp(`fuels.${i}.u`,f.u,0.01)}</td><td>${inp(`fuels.${i}.c`,f.c,10)}</td><td class="num" id="fd${i}"></td><td>${inp(`fuels.${i}.k`,f.k,1)}</td><td class="num calc" id="fm${i}"></td></tr>`).join('');
  const k=S.kilns;
  $('tKiln').innerHTML=
   `<tr><td>${k[0].n}</td><td><input class="chk" type="checkbox" data-c="kilns.0.on" ${k[0].on?'checked':''} aria-label="Forno 02 opera"></td><td>${inp('kilns.0.p',k[0].p,10)}</td><td>${inp('kilns.0.ce',k[0].ce,10)}</td><td>${inp('kilns.0.th',k[0].th,0.1)}</td><td>${inp('kilns.0.h',k[0].h,1)}</td><td class="num" id="kt0"></td><td class="num" id="kc0"></td><td class="num" id="ka0"></td></tr>`+
@@ -304,6 +306,7 @@ function syncTop(){$('dt').value=S.dt||today();['sIn','sOut','sRes','pciMan'].fo
 
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.p){setPath(t.dataset.p,t.value===''?0:+t.value)}
+ else if(t.dataset.t){setPath(t.dataset.t,t.value)}
  else if(t.dataset.c){setPath(t.dataset.c,t.checked)}
  else if(t.name==='met'){S.met=t.value}
  else if(t.name==='f01'){S.kilns[2].mode=t.value}
