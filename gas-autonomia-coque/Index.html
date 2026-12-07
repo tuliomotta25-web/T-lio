@@ -207,7 +207,6 @@ function save(){
 function applyLoaded(json){
  let v=null;try{v=json?JSON.parse(json):null}catch(e){}
  if(v&&v.fuels&&v.kilns){
-  // Migra dados salvos na versão anterior (3 combustíveis, sem voláteis/cinzas/SO3)
   // Migra versões anteriores: identifica cada combustível pelo id (ou pelo nome antigo)
   const OLD={'Coque Verde de Petróleo':'cvp','Moinha de Carvão A':'moi','Combustível alternativo':'alt','Calcário':'cal'};
   v.fuels=D.fuels.map(d=>{const o=v.fuels.find(f=>(f.id||OLD[f.n])===d.id);if(!o)return clone(d);
