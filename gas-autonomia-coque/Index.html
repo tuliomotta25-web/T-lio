@@ -301,8 +301,6 @@ function render(){
  ${(()=>{const C=['#d9480f','#30363a','#2f5b73','#8a949a'];const R=m.F.map((f,i)=>({n:f.n,c:C[i%4],ms:m.sd>0?f.wd/m.sd*100:0})).filter(r=>r.ms>0);
  return `<div class="dc-bar">${R.map(r=>`<div style="width:${r.ms}%;background:${r.c}">${r.ms>=6?f1(r.ms,1)+' %':r.ms>=3?Math.round(r.ms)+'%':''}</div>`).join('')}</div>
  <table><thead><tr><th>Combustível</th><th class="num">% massa seca</th></tr></thead><tbody>${R.map(r=>`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${r.c};margin-right:6px"></span>${esc(r.n)}</td><td class="num">${f1(r.ms,1)} %</td></tr>`).join('')}</tbody></table>`})()}
- <h4>Consumo por forno (CVP, base úmida)</h4>
- <table><tbody>${m.K.map(k=>`<tr><td>${k.n.split(' (')[0]} · ${k.alt?(k.mode==='c'?'secagem de calcário':'pozolana'):'clínquer'}</td><td class="num">${k.on?f1(k.cvp,1)+' t/d':'parado'}</td></tr>`).join('')}</tbody></table>
  <h4>Cenários (Forno 02 + Forno 03 ${m.K[0].on&&m.K[1].on?'operando':'— ver premissas'})</h4>
  <table><thead><tr><th>Forno 01</th><th class="num">CVP t/d</th><th class="num">Dias</th><th class="num">Até</th></tr></thead><tbody>${scD.map(([n,v,sel])=>`<tr class="${sel&&m.K[0].on&&m.K[1].on?'sel':''}"><td>${n}</td><td class="num">${f1(v,1)}</td><td class="num">${v>0?f1(m.use/v,1):'—'}</td><td class="num">${v>0?addDays(dt,m.use/v):'—'}</td></tr>`).join('')}</tbody></table></div>
  <div class="dc-f">Premissas: ${S.met==='p'?'consumo prático medido (t/h, '+(S.base==='u'?'base úmida':'base seca')+')':'consumo específico × produção ÷ PCI'} · PCI da mistura ${f1(m.pci,0)} kcal/kg · CVP = ${f1(m.fs*100,1)}% da mistura (base seca) · umidade CVP ${f1(+S.fuels[0].u,2)}%.</div>`;
