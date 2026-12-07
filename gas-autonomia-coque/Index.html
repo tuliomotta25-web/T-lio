@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autonomia de Coque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sala de controle de fábrica de cimento — direto, técnico, sério.
+   IDEA: um painel de supervisório / boletim de turno da fábrica.
+   PICTURE: o resultado grande (dias) com a pilha de coque esvaziando numa barra de estoque, interior + outeiro.
+   COLOUR and TYPE: branco, grafite do coque, laranja da chama do forno, aço azulado; Barlow Condensed + Barlow.
+   LAYOUT: resultado no topo, depois entradas em blocos (estoque, mistura, fornos), cenários e memória de cálculo. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15181a);--ink:light-dark(#1d2124,#e9ecee);--mut:light-dark(#5d666c,#9aa4aa);--line:light-dark(#dfe3e6,#2d3337);--pan:light-dark(#f3f5f6,#1d2225);--fire:light-dark(#d9480f,#ff7a3d);--steel:light-dark(#2f5b73,#7fb3cf);--coke:light-dark(#30363a,#5a656b);--ok:light-dark(#2b7a3d,#6fcf86);--warn:light-dark(#b42318,#ff8577)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:26px;margin-bottom:14px}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input,select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);text-align:right}
+select{text-align:left}input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--fire);outline-offset:1px}
+button{min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:var(--pan);cursor:pointer;font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<style>
+.top{background:var(--coke);color:#fff;padding-block:18px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+.top h1{font-size:clamp(28px,4vw,40px)}.top p{margin:0;opacity:.85}
+.st{font-size:13px;opacity:.75}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(20px,4vw,48px);align-items:center}
+.big{font-size:clamp(72px,12vw,140px);color:var(--fire)}.big small{font-size:.32em;color:var(--ink);margin-left:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.kpi{border-top:3px solid var(--line);padding-top:6px}.kpi b{display:block;font-size:22px;font-family:"Barlow Condensed",sans-serif}.kpi span{color:var(--mut);font-size:14px}
+.tank{margin-top:6px}.bar{display:flex;height:64px;border-radius:8px;overflow:hidden;background:var(--pan);border:1px solid var(--line)}
+.bar div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:14px;padding:0 6px;white-space:nowrap;overflow:hidden;transition:width .4s}
+.seg-in{background:var(--fire)}.seg-out{background:var(--steel)}.seg-res{background:var(--mut)}
+.axis{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin-top:4px}
+.kbars{margin-top:22px;display:grid;gap:10px}
+.kb{display:grid;grid-template-columns:7.5em minmax(0,1fr) 7em;gap:10px;align-items:center;font-size:15px}
+.kb .t{height:22px;background:var(--pan);border-radius:4px;overflow:hidden}.kb .t i{display:block;height:100%;background:var(--coke);transition:width .4s}
+.note{color:var(--mut);font-size:14px;margin-top:10px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.actions .pri{background:var(--fire);border-color:var(--fire);color:#fff}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px}
+.card{background:var(--pan);border-radius:10px;padding:18px}
+.card h3{margin:0 0 12px;font-size:18px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 8.5em;gap:10px;align-items:center;margin-bottom:8px}
+.f label{font-size:15px}.f .u{color:var(--mut);font-size:13px;display:block}
+.out{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.seg label{flex:1;display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;font-size:15px}
+.seg input{width:auto;min-height:0}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left}th{font-weight:600;color:var(--mut);font-size:14px}
+td input{min-width:5.5em}
+.sub{display:block;font-size:13px;color:var(--mut);margin:4px 0 2px}.rd label{display:flex;gap:8px;align-items:center;min-height:36px;font-size:14px}.rd input{width:18px!important;height:18px;min-height:0;flex:none;margin:0;padding:0}.rd label{white-space:nowrap}
+.chk{width:22px;height:22px;min-height:0}
+@media(max-width:600px){table{font-size:13px}}
+
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:6px;font-weight:600;text-decoration:none}
+.cardwrap{display:flex;justify-content:center}
+.dc{width:100%;max-width:680px;background:#fff;color:#1d2124;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18);border:1px solid #dfe3e6}
+.dc-h{background:#30363a;color:#fff;padding:18px 22px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.dc-h b{font:700 22px/1.1 "Barlow Condensed",Barlow,sans-serif}.dc-h span{font-size:14px;opacity:.85}
+.dc-m{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:20px 22px 8px;align-items:center}
+.dc-big{font:700 clamp(64px,11vw,96px)/1 "Barlow Condensed",sans-serif;color:#d9480f}.dc-big small{font-size:.34em;color:#1d2124;margin-left:4px}
+.dc-l{color:#5d666c;font-size:13px}.dc-v{font:700 20px/1.2 "Barlow Condensed",sans-serif}
+.dc-kv{display:grid;gap:10px}
+.dc-s{padding:6px 22px 14px}.dc-s h4{margin:10px 0 6px;font-size:13px;color:#5d666c;font-weight:600}
+.dc-bar{display:flex;height:30px;border-radius:6px;overflow:hidden;font-size:13px;font-weight:600;color:#fff}
+.dc-bar div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.dc table{font-size:14px}.dc td,.dc th{padding:6px 4px;border-bottom:1px solid #e6e9eb;color:#1d2124}.dc th{color:#5d666c;font-size:12px}
+.dc-f{background:#f3f5f6;color:#5d666c;font-size:12px;padding:10px 22px;line-height:1.45}
+.dc tr.sel td{font-weight:700}.dc tr.sel td:first-child{box-shadow:inset 3px 0 #d9480f;padding-left:8px}
+@media(max-width:560px){.dc-m{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="top band"><div class="wrap"><h1>Autonomia dos Fornos — Estoque de Coque Verde de Petróleo</h1><div><p id="hdr">Base: —</p><p class="st" id="st">Carregando dados salvos…</p></div></div></header>
+
+<section class="band"><div class="wrap hero">
+  <div>
+    <div style="color:var(--mut);font-weight:600">Autonomia total com o estoque de CVP</div>
+    <div class="big" id="rDays">—<small>dias</small></div>
+    <div class="kpis">
+      <div class="kpi"><b id="rEnd">—</b><span>Esgotamento previsto</span></div>
+      <div class="kpi"><b id="rCons">—</b><span>Consumo de CVP (t/dia)</span></div>
+      <div class="kpi"><b id="rIn">—</b><span>Só estoque interno</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="tank"><div class="bar" id="rBar"></div><div class="axis" id="rAxis"></div></div>
+    <div class="kbars" id="rK"></div>
+    <p class="note" id="rNote"></p>
+    <div class="actions"><button class="btn pri" id="bCard" type="button">Ver card para a Diretoria</button><button id="bReset" type="button">Restaurar valores iniciais</button></div>
+  </div>
+</div></section>
+
+<section class="band" id="card-diretoria" style="padding-top:8px"><div class="wrap">
+  <h2>Card para a Diretoria</h2>
+  <p class="note" style="margin-top:-6px">Atualiza junto com as premissas. Para enviar, tire um print do card.</p>
+  <div class="cardwrap"><article class="dc" id="dc"></article></div>
+</div></section>
+
+<section class="band" style="background:var(--pan);padding-block:28px"><div class="wrap">
+  <h2>Premissas (todos os campos são editáveis)</h2>
+  <div class="grid3">
+    <div class="card" style="background:var(--bg)">
+      <h3>1. Estoque de CVP</h3>
+      <div class="f"><label for="dt">Data base</label><input id="dt" type="date" style="text-align:left"></div>
+      <div class="f"><label for="sIn">Interior da fábrica<span class="u">t (base úmida)</span></label><input id="sIn" type="number" step="10"></div>
+      <div class="f"><label for="sOut">Pátio externo (Outeiro)<span class="u">t (base úmida)</span></label><input id="sOut" type="number" step="10"></div>
+      <div class="f"><label for="sRes">Estoque de segurança a não consumir<span class="u">t</span></label><input id="sRes" type="number" step="10"></div>
+      <div class="f"><label>Estoque útil</label><div class="out" id="oUse">—</div></div>
+    </div>
+    <div class="card" style="background:var(--bg)">
+      <h3>2. Método de consumo</h3>
+      <div class="seg" role="radiogroup" aria-label="Método">
+        <label><input type="radio" name="met" value="p"> Prático (t/h)</label>
+        <label><input type="radio" name="met" value="t"> Teórico (kcal/kg)</label>
+      </div>
+      <div class="f"><label for="base">Consumo prático medido em<span class="u">balança / dosador</span></label><select id="base"><option value="u">Base úmida</option><option value="s">Base seca</option></select></div>
+      <div class="f"><label for="pciMode">PCI da mistura (teórico)</label><select id="pciMode"><option value="c">Calculado da mistura</option><option value="m">Informado</option></select></div>
+      <div class="f"><label for="pciMan">PCI informado<span class="u">kcal/kg</span></label><input id="pciMan" type="number" step="1"></div>
+      <div class="f"><label>PCI calculado (base seca)</label><div class="out" id="oPci">—</div></div>
+    </div>
+    <div class="card" style="background:var(--bg)">
+      <h3>Participação do CVP na mistura</h3>
+      <div class="f"><label>CVP em massa seca</label><div class="out" id="oFs">—</div></div>
+      <div class="f"><label>CVP em massa úmida</label><div class="out" id="oFu">—</div></div>
+      <p class="note" style="margin:6px 0 0">Calculado pelo nº de conchas × peso da concha (tabela 3). O estoque é tratado em base úmida; o consumo seco de CVP é convertido pela umidade do CVP.</p>
+    </div>
+  </div>
+
+  <h3 style="margin:26px 0 10px;font-size:18px">3. Composição da mistura de combustível sólido</h3>
+  <div class="scroll card" style="background:var(--bg);padding:6px 12px">
+    <table><thead><tr><th>Combustível</th><th class="num">PCI kcal/kg (seco)</th><th class="num">Umidade %</th><th class="num">Concha kg (úmida)</th><th class="num">Nº conchas</th><th class="num">Concha kg (seca)</th><th class="num">Mistura % (seca)</th></tr></thead><tbody id="tFuel"></tbody></table>
+  </div>
+
+  <h3 style="margin:26px 0 10px;font-size:18px">4. Fornos</h3>
+  <div class="scroll card" style="background:var(--bg);padding:6px 12px">
+    <table><thead><tr><th>Forno</th><th>Opera</th><th class="num">Produção t/d</th><th class="num">Consumo específico kcal/kg</th><th class="num">Consumo prático t/h</th><th class="num">Horas/dia</th><th class="num">Teórico t/h</th><th class="num">CVP t/d</th><th class="num">Autonomia só este forno</th></tr></thead><tbody id="tKiln"></tbody></table>
+  </div>
+  <p class="note">Forno 01: é o mesmo equipamento — ou seca calcário (350 kcal/kg) ou produz pozolana (650 kcal/kg). Escolha o que está produzindo; os cenários abaixo mostram as duas situações. As horas/dia valem para o método prático.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Cenários de operação</h2>
+  <div class="scroll"><table><thead><tr><th>Cenário</th><th class="num">CVP t/dia</th><th class="num">Autonomia (dias)</th><th class="num">Esgotamento</th></tr></thead><tbody id="tSc"></tbody></table></div>
+  <details style="margin-top:22px"><summary style="cursor:pointer;font-weight:600;min-height:44px">Memória de cálculo</summary>
+    <div class="note" style="color:var(--ink);font-size:15px">
+      <p><b>Prático:</b> CVP (t/d) = Σ [consumo da mistura (t/h) × horas/dia] × fração de CVP na mistura. Se o consumo é medido em base úmida usa-se a fração úmida; em base seca, usa-se a fração seca e converte-se para úmida dividindo por (1 − umidade do CVP).</p>
+      <p><b>Teórico:</b> mistura seca (t/d) = produção (t/d) × consumo específico (kcal/kg) ÷ PCI da mistura (kcal/kg). CVP úmido = mistura × fração seca de CVP ÷ (1 − umidade do CVP).</p>
+      <p><b>Autonomia</b> = (estoque interno + outeiro − segurança) ÷ consumo diário de CVP. "Só estoque interno" indica em quantos dias será preciso começar a transferir CVP do Outeiro.</p>
+      <p>PCI da mistura = média ponderada dos PCIs pela massa seca de cada combustível (conchas × concha base seca) ≈ 7.543 kcal/kg com a composição atual.</p>
+    </div>
+  </details>
+</div></section>
+
+<script>
+{
+const KEY='autCVP4';
+const D={dt:'',sIn:3400,sOut:9800,sRes:0,met:'p',base:'u',pciMode:'c',pciMan:6184,
+ fuels:[{n:'Coque Verde de Petróleo',pci:8327,u:7.77,c:2500,k:22},{n:'Pó de Carbono',pci:5771,u:20,c:2900,k:0},{n:'Moinha de Carvão A',pci:4989,u:13.43,c:1800,k:10}],
+ kilns:[{id:'F02',n:'Forno 02 (clínquer)',on:true,p:520,ce:1680,th:5.0,h:24},{id:'F03',n:'Forno 03 (clínquer)',on:true,p:620,ce:1520,th:5.5,h:24},{id:'F01',n:'Forno 01',on:true,mode:'c',pc:450,cec:350,thc:0.7,pp:450,cep:650,thp:1.5,h:24}]};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const hasGAS=typeof google!=='undefined'&&google.script&&google.script.run;
+let S=clone(D),loaded=false,saveT=null;
+const $=id=>document.getElementById(id);
+const setSt=t=>{$('st').textContent=t};
+const f1=(x,d=1)=>isFinite(x)?x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const addDays=(iso,d)=>{if(!isFinite(d))return '—';const[y,m,dd]=iso.split('-').map(Number);const t=new Date(y,m-1,dd);t.setDate(t.getDate()+Math.floor(d));return t.toLocaleDateString('pt-BR')};
+const hhmm=()=>new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+
+/* Persistência: Propriedades do Script (compartilhada) quando rodando no Apps Script;
+   localStorage como reserva se o arquivo for aberto direto no navegador. */
+function save(){
+ if(!loaded)return;
+ clearTimeout(saveT);
+ setSt('Alterações pendentes…');
+ saveT=setTimeout(()=>{
+  const json=JSON.stringify(S);
+  if(hasGAS){
+   setSt('Salvando…');
+   google.script.run
+    .withSuccessHandler(()=>setSt('Salvo às '+hhmm()))
+    .withFailureHandler(e=>setSt('Erro ao salvar: '+(e&&e.message||e)))
+    .setData(KEY,json);
+  }else{try{localStorage.setItem(KEY,json);setSt('Salvo neste navegador às '+hhmm())}catch(e){setSt('Não foi possível salvar')}}
+ },700);
+}
+function applyLoaded(json){
+ let v=null;try{v=json?JSON.parse(json):null}catch(e){}
+ if(v&&v.fuels&&v.kilns)S=v;
+ loaded=true;buildTables();syncTop();render();
+ setSt(v?'Dados salvos carregados':'Usando valores iniciais');
+}
+function load(){
+ if(hasGAS){
+  google.script.run
+   .withSuccessHandler(applyLoaded)
+   .withFailureHandler(e=>{setSt('Erro ao carregar: '+(e&&e.message||e)+' — usando valores iniciais');loaded=true})
+   .getData(KEY);
+ }else{let j=null;try{j=localStorage.getItem(KEY)}catch(e){}applyLoaded(j)}
+}
+
+const inp=(path,v,step)=>`<input type="number" step="${step}" data-p="${path}" value="${v}">`;
+
+function buildTables(){
+ $('tFuel').innerHTML=S.fuels.map((f,i)=>`<tr><td>${f.n}</td><td>${inp(`fuels.${i}.pci`,f.pci,1)}</td><td>${inp(`fuels.${i}.u`,f.u,0.01)}</td><td>${inp(`fuels.${i}.c`,f.c,10)}</td><td>${inp(`fuels.${i}.k`,f.k,1)}</td><td class="num" id="fd${i}"></td><td class="num" id="fm${i}"></td></tr>`).join('');
+ const k=S.kilns;
+ $('tKiln').innerHTML=
+  `<tr><td>${k[0].n}</td><td><input class="chk" type="checkbox" data-c="kilns.0.on" ${k[0].on?'checked':''} aria-label="Forno 02 opera"></td><td>${inp('kilns.0.p',k[0].p,10)}</td><td>${inp('kilns.0.ce',k[0].ce,10)}</td><td>${inp('kilns.0.th',k[0].th,0.1)}</td><td>${inp('kilns.0.h',k[0].h,1)}</td><td class="num" id="kt0"></td><td class="num" id="kc0"></td><td class="num" id="ka0"></td></tr>`+
+  `<tr><td>${k[1].n}</td><td><input class="chk" type="checkbox" data-c="kilns.1.on" ${k[1].on?'checked':''} aria-label="Forno 03 opera"></td><td>${inp('kilns.1.p',k[1].p,10)}</td><td>${inp('kilns.1.ce',k[1].ce,10)}</td><td>${inp('kilns.1.th',k[1].th,0.1)}</td><td>${inp('kilns.1.h',k[1].h,1)}</td><td class="num" id="kt1"></td><td class="num" id="kc1"></td><td class="num" id="ka1"></td></tr>`+
+  `<tr><td>${k[2].n}<div class="note" style="margin:4px 0 0">Produzindo:</div><div class="rd"><label><input type="radio" name="f01" value="c" ${k[2].mode==='c'?'checked':''}> Secagem de calcário</label><label><input type="radio" name="f01" value="p" ${k[2].mode==='p'?'checked':''}> Pozolana</label></div></td><td><input class="chk" type="checkbox" data-c="kilns.2.on" ${k[2].on?'checked':''} aria-label="Forno 01 opera"></td>`+
+  `<td><span class="sub">Calcário</span>${inp('kilns.2.pc',k[2].pc,10)}<span class="sub">Pozolana</span>${inp('kilns.2.pp',k[2].pp,10)}</td>`+
+  `<td><span class="sub">Calcário</span>${inp('kilns.2.cec',k[2].cec,10)}<span class="sub">Pozolana</span>${inp('kilns.2.cep',k[2].cep,10)}</td>`+
+  `<td><span class="sub">Calcário</span>${inp('kilns.2.thc',k[2].thc,0.1)}<span class="sub">Pozolana</span>${inp('kilns.2.thp',k[2].thp,0.1)}</td>`+
+  `<td>${inp('kilns.2.h',k[2].h,1)}</td><td class="num" id="kt2"></td><td class="num" id="kc2"></td><td class="num" id="ka2"></td></tr>`;
+}
+function setPath(p,v){const a=p.split('.');let o=S;for(let i=0;i<a.length-1;i++)o=o[a[i]];o[a[a.length-1]]=v}
+
+function model(){
+ const F=S.fuels.map(f=>({...f,dry:f.c*(1-f.u/100),wd:f.c*(1-f.u/100)*f.k,ww:f.c*f.k}));
+ const sd=F.reduce((a,f)=>a+f.wd,0),sw=F.reduce((a,f)=>a+f.ww,0);
+ const fs=F[0].wd/sd,fu=F[0].ww/sw,uC=F[0].u/100;
+ const pciC=F.reduce((a,f)=>a+f.wd*f.pci,0)/sd;
+ const pci=S.pciMode==='c'?pciC:+S.pciMan;
+ const mode1=(k,m)=>m==='c'?{p:k.pc,ce:k.cec,th:k.thc}:{p:k.pp,ce:k.cep,th:k.thp};
+ const calc=(q,h)=>{const teo=q.p*q.ce/pci;let cvp;
+  if(S.met==='p'){const mix=q.th*h;cvp=S.base==='u'?mix*fu:mix*fs/(1-uC)}else cvp=teo*fs/(1-uC);
+  return{teo,cvp}};
+ const K=S.kilns.map((k,i)=>{
+  const q=i<2?k:mode1(k,k.mode);
+  const r=calc(q,k.h);
+  return{...k,teoTh:r.teo/24,cvp:k.on?r.cvp:0,cvpIf:r.cvp,alt:i<2?null:{c:calc(mode1(k,'c'),k.h).cvp,p:calc(mode1(k,'p'),k.h).cvp}};
+ });
+ const use=Math.max(0,+S.sIn+ +S.sOut- +S.sRes);
+ const tot=K.reduce((a,k)=>a+k.cvp,0);
+ return{F,sd,fs,fu,pciC,pci,K,use,tot,days:use/tot,inDays:Math.max(0,+S.sIn- +S.sRes)/tot};
+}
+
+function render(){
+ const m=model(),dt=S.dt||today();
+ $('hdr').textContent='Data base '+addDays(dt,0)+' · Método '+(S.met==='p'?'prático (t/h)':'teórico (consumo específico)');
+ m.F.forEach((f,i)=>{$('fd'+i).textContent=f1(f.dry,0);$('fm'+i).textContent=f1(f.wd/m.sd*100,2)});
+ $('oFs').textContent=f1(m.fs*100,2)+' %';$('oFu').textContent=f1(m.fu*100,2)+' %';
+ $('oPci').textContent=f1(m.pciC,0)+' kcal/kg';$('oUse').textContent=f1(m.use,0)+' t';
+ $('pciMan').disabled=S.pciMode==='c';$('base').disabled=S.met!=='p';
+ m.K.forEach((k,i)=>{$('kt'+i).textContent=f1(k.teoTh,2);$('kc'+i).textContent=k.on?f1(k.cvp,1):'parado';$('ka'+i).textContent=k.cvpIf>0?f1(m.use/k.cvpIf,1)+' d':'—'});
+ $('rDays').innerHTML=(m.tot>0?f1(m.days,1):'—')+'<small>dias</small>';
+ $('rEnd').textContent=m.tot>0?addDays(dt,m.days):'—';
+ $('rCons').textContent=f1(m.tot,1);
+ $('rIn').textContent=m.tot>0?f1(m.inDays,1)+' dias':'—';
+ const tot=+S.sIn+ +S.sOut||1,pIn=Math.max(0,S.sIn-S.sRes)/tot*100,pRes=Math.min(+S.sRes,tot)/tot*100,pOut=100-pIn-pRes;
+ $('rBar').innerHTML=`<div class="seg-res" style="width:${pRes}%" title="Segurança">${pRes>8?'Seg.':''}</div><div class="seg-in" style="width:${pIn}%">${pIn>18?'Interior '+f1(+S.sIn,0)+' t':''}</div><div class="seg-out" style="width:${pOut}%">${pOut>18?'Outeiro '+f1(+S.sOut,0)+' t':''}</div>`;
+ $('rAxis').innerHTML=`<span>Hoje</span><span>Interior acaba: ${m.tot>0?addDays(dt,m.inDays):'—'}</span><span>${m.tot>0?addDays(dt,m.days):'—'}</span>`;
+ const mx=Math.max(...m.K.map(k=>k.cvp),1e-9);
+ $('rK').innerHTML=m.K.map(k=>`<div class="kb"><span>${k.n.split(' (')[0]}${k.alt?(k.mode==='c'?' · calc.':' · poz.'):''}</span><div class="t"><i style="width:${k.cvp/mx*100}%"></i></div><span class="num">${k.on?f1(k.cvp,1)+' t/d':'parado'}</span></div>`).join('');
+ $('rNote').textContent=m.tot>0?`Consumo de CVP por forno (t/dia, base úmida). CVP = ${f1(m.fs*100,1)}% da mistura seca.`:'Nenhum forno em operação.';
+ const a=m.K[0].cvpIf,b=m.K[1].cvpIf,fc=m.K[2].alt.c,fp=m.K[2].alt.p,sc=[['Situação selecionada acima',m.tot],['Forno 02 + Forno 03 + Forno 01 secando calcário',a+b+fc],['Forno 02 + Forno 03 + Forno 01 produzindo pozolana',a+b+fp],['Forno 02 + Forno 03 (Forno 01 parado)',a+b],['Forno 03 + Forno 01 (pozolana)',b+fp],['Forno 02 + Forno 01 (pozolana)',a+fp],['Somente Forno 03',b],['Somente Forno 02',a]];
+ $('tSc').innerHTML=sc.map(([n,v],i)=>`<tr${i===0?' style="font-weight:600"':''}><td>${n}</td><td class="num">${f1(v,1)}</td><td class="num">${v>0?f1(m.use/v,1):'—'}</td><td class="num">${v>0?addDays(dt,m.use/v):'—'}</td></tr>`).join('');
+ const k2=m.K[2],sIn=+S.sIn,sOut=+S.sOut,tt=sIn+sOut||1;
+ const scD=[['F01 secando calcário',a+b+m.K[2].alt.c,k2.on&&k2.mode==='c'],['F01 produzindo pozolana',a+b+m.K[2].alt.p,k2.on&&k2.mode==='p'],['F01 parado',a+b,!k2.on]];
+ $('dc').innerHTML=`<div class="dc-h"><b>Autonomia dos Fornos · Estoque de CVP</b><span>${addDays(dt,0)}</span></div>
+ <div class="dc-m"><div><div class="dc-l">Autonomia com o estoque atual</div><div class="dc-big">${m.tot>0?f1(m.days,1):'—'}<small>dias</small></div></div>
+ <div class="dc-kv"><div><div class="dc-l">Esgotamento previsto</div><div class="dc-v">${m.tot>0?addDays(dt,m.days):'—'}</div></div>
+ <div><div class="dc-l">Consumo de CVP</div><div class="dc-v">${f1(m.tot,1)} t/dia</div></div>
+ <div><div class="dc-l">Estoque interno sustenta</div><div class="dc-v">${m.tot>0?f1(m.inDays,1)+' dias (até '+addDays(dt,m.inDays)+')':'—'}</div></div></div></div>
+ <div class="dc-s"><h4>Estoque de CVP · ${f1(m.use,0)} t úteis${+S.sRes?' (descontada segurança de '+f1(+S.sRes,0)+' t)':''}</h4>
+ <div class="dc-bar"><div style="width:${sIn/tt*100}%;background:#d9480f">${sIn/tt>.18?'Interior '+f1(sIn,0)+' t':''}</div><div style="width:${sOut/tt*100}%;background:#2f5b73">${sOut/tt>.18?'Outeiro '+f1(sOut,0)+' t':''}</div></div>
+ <h4>Consumo por forno (CVP, base úmida)</h4>
+ <table><tbody>${m.K.map(k=>`<tr><td>${k.n.split(' (')[0]} · ${k.alt?(k.mode==='c'?'secagem de calcário':'pozolana'):'clínquer'}</td><td class="num">${k.on?f1(k.cvp,1)+' t/d':'parado'}</td></tr>`).join('')}</tbody></table>
+ <h4>Cenários (Forno 02 + Forno 03 ${m.K[0].on&&m.K[1].on?'operando':'— ver premissas'})</h4>
+ <table><thead><tr><th>Forno 01</th><th class="num">CVP t/d</th><th class="num">Dias</th><th class="num">Até</th></tr></thead><tbody>${scD.map(([n,v,sel])=>`<tr class="${sel&&m.K[0].on&&m.K[1].on?'sel':''}"><td>${n}</td><td class="num">${f1(v,1)}</td><td class="num">${v>0?f1(m.use/v,1):'—'}</td><td class="num">${v>0?addDays(dt,m.use/v):'—'}</td></tr>`).join('')}</tbody></table></div>
+ <div class="dc-f">Premissas: ${S.met==='p'?'consumo prático medido (t/h, '+(S.base==='u'?'base úmida':'base seca')+')':'consumo específico × produção ÷ PCI'} · PCI da mistura ${f1(m.pci,0)} kcal/kg · CVP = ${f1(m.fs*100,1)}% da mistura (base seca) · umidade CVP ${f1(+S.fuels[0].u,2)}%.</div>`;
+ save();
+}
+function syncTop(){$('dt').value=S.dt||today();['sIn','sOut','sRes','pciMan'].forEach(k=>$(k).value=S[k]);$('base').value=S.base;$('pciMode').value=S.pciMode;document.querySelectorAll('input[name=met]').forEach(r=>r.checked=r.value===S.met)}
+
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.p){setPath(t.dataset.p,t.value===''?0:+t.value)}
+ else if(t.dataset.c){setPath(t.dataset.c,t.checked)}
+ else if(t.name==='met'){S.met=t.value}
+ else if(t.name==='f01'){S.kilns[2].mode=t.value}
+ else if(t.id==='dt'){S.dt=t.value}
+ else if(['sIn','sOut','sRes','pciMan'].includes(t.id)){S[t.id]=t.value===''?0:+t.value}
+ else if(t.id==='base'||t.id==='pciMode'){S[t.id]=t.value}
+ else return;render()});
+$('bReset').addEventListener('click',()=>{
+ if(!confirm('Restaurar todos os valores iniciais? Isso substitui os dados salvos para todos que usam o link.'))return;
+ S=clone(D);buildTables();syncTop();render()});
+/* No Apps Script a página roda dentro de um iframe: âncoras "#id" não funcionam, então rola via JS. */
+$('bCard').addEventListener('click',()=>$('card-diretoria').scrollIntoView({behavior:'smooth',block:'start'}));
+
+buildTables();syncTop();render();load();
+}
+</script>
+</body>
+</html>
